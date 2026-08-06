@@ -62,12 +62,91 @@ public class RedisMetaProviderDm extends AbstractMetadataProvider implements Met
         }
     }
 
+    // db 数量嗅探上限，Redis 实际 databases 配置远小于此值，仅用于防止异常场景下的无限探测。
+    private static final int PROBE_LIMIT = 256;
+
     public List<Value> selectSchemas() throws SQLException {
-        String sql = "config get databases";
-        try (Connection conn = this.connectSupplier.eGet(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            try (ResultSet rs = ps.executeQuery()) {
-                return RedisMetaProviderUtils.convertSchema(rs);
+        try (Connection conn = this.connectSupplier.eGet()) {
+            try {
+                return querySchemasByConfig(conn);
+            } catch (SQLException e) {
+                // 部分云托管服务禁用了 CONFIG 命令，典型报错为 "ERR unknown command 'CONFIG'..."；
+                // 此类情况降级为 SELECT 嗅探真实 db 数量，权限等其他错误保持原样抛出。
+                if (!isConfigUnsupported(e)) {
+                    throw e;
+                }
+                log.warn("CONFIG GET databases unsupported, fallback to SELECT probe.");
+                return RedisMetaProviderUtils.buildSchemaValues(probeDatabaseCount(conn));
             }
+        }
+    }
+
+    private List<Value> querySchemasByConfig(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("config get databases"); ResultSet rs = ps.executeQuery()) {
+            return RedisMetaProviderUtils.convertSchema(rs);
+        }
+    }
+
+    /**
+     * CONFIG 命令被禁用时，典型报错信息包含 "unknown command 'CONFIG'"；权限等其他错误不在此列。
+     */
+    private boolean isConfigUnsupported(SQLException e) {
+        Throwable cur = e;
+        while (cur != null) {
+            String msg = cur.getMessage();
+            if (msg != null && msg.toLowerCase(Locale.ROOT).contains("unknown command 'config'")) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    /**
+     * CONFIG 不可用时，通过 SELECT 以递增步长（0, 3, 7, 12, 18, ...）嗅探真实 db 数量：
+     * 跳跃探测找到首个越界的 db，再在上一成功点与越界点之间逐个精确定位边界。
+     */
+    private int probeDatabaseCount(Connection conn) {
+        if (!selectDatabase(conn, 0)) {
+            return 0;
+        }
+        int lastGood = 0;
+        int step = 3;
+        while (true) {
+            int candidate = lastGood + step;
+            if (candidate >= PROBE_LIMIT) {
+                break;
+            }
+            if (!selectDatabase(conn, candidate)) {
+                return refineDatabaseCount(conn, lastGood, candidate);
+            }
+            lastGood = candidate;
+            step++;
+        }
+        return lastGood + 1;
+    }
+
+    private int refineDatabaseCount(Connection conn, int lastGood, int failPoint) {
+        int count = lastGood + 1;
+        for (int i = lastGood + 1; i < failPoint; i++) {
+            if (selectDatabase(conn, i)) {
+                count = i + 1;
+            } else {
+                break;
+            }
+        }
+        return count;
+    }
+
+    private boolean selectDatabase(Connection conn, int db) {
+        try (PreparedStatement ps = conn.prepareStatement("select ?")) {
+            ps.setString(1, String.valueOf(db));
+            ps.execute();
+            return true;
+        } catch (SQLException e) {
+            // CONFIG 被禁用的托管服务上 SELECT 仍可用，失败视为 db 越界。
+            log.warn("SELECT db {} failed during schema probe, treat as out of range: {}", db, e.getMessage());
+            return false;
         }
     }
 
