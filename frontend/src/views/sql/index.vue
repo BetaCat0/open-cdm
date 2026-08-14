@@ -754,19 +754,30 @@ export default {
       const matchKey = searchKey.toLocaleLowerCase();
       let cursor = '0';
       let finished = false;
+      let failed = false;
 
       try {
         while (!finished) {
-          const pageRes = await this.$services.dmBrowseListKeyPage({
-            data: {
-              levels: node.levels.map((l) => this.currentTab.node[l].id),
-              leafType,
-              cursor,
-              count: 500
-            }
-          });
+          let pageRes = null;
+          try {
+            pageRes = await this.$services.dmBrowseListKeyPage({
+              data: {
+                levels: node.levels.map((l) => this.currentTab.node[l].id),
+                leafType,
+                cursor,
+                count: 500
+              }
+            });
+          } catch (e) {
+            failed = true;
+            appLogger.error('fuzzySearchLeaf request failed', e);
+            this.$Message.error((e && e.msg) || this.$t('sou-suo-shi-bai'));
+            break;
+          }
 
           if (!pageRes.success || !pageRes.data) {
+            failed = true;
+            this.$Message.error(pageRes.msg || this.$t('sou-suo-shi-bai'));
             break;
           }
 
@@ -792,6 +803,11 @@ export default {
         }
       } finally {
         this.tableListLoading = false;
+      }
+
+      if (failed) {
+        // 失败时恢复加载前的列表，避免留下半截结果
+        this.listLeaf(false);
       }
     },
     async handleAddTab(type, node, options = {}) {

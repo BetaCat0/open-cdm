@@ -1227,7 +1227,6 @@ export default {
   data() {
     return {
       dbClickTimer: null,
-      exactSearchTimer: null,
       fuzzySearching: false,
       propertyColumns: [
         {
@@ -1529,8 +1528,8 @@ export default {
       }
 
       const searchKey = (currentLeaf.searchKey || '').trim().toLocaleLowerCase();
-      // 精确搜索模式由服务端按 pattern 过滤，这里不再做客户端过滤
-      if (!searchKey || currentLeaf.exactSearch) {
+      // Key 叶子类型由服务端精确搜索或分页模糊搜索过滤，这里不再做客户端过滤
+      if (!searchKey || this.isKeyLeaf) {
         return currentLeaf.treeData;
       }
 
@@ -2244,34 +2243,12 @@ export default {
       await this.handleSetCurrentObjectPage();
     },
     handleSearchChange() {
+      // Key 叶子类型为手动触发查询（回车），输入过程不触发；其他类型保持输入即过滤
       if (!this.isKeyLeaf) {
-        this.handleSearch();
-        return;
-      }
-      const currentLeaf = this.currentTab[this.currentTab.leafType];
-      const searchKey = (currentLeaf.searchKey || '').trim();
-      if (currentLeaf.exactSearch) {
-        // 精确搜索：输入防抖后走服务端 pattern 查询，清空时恢复默认列表
-        if (this.exactSearchTimer) {
-          clearTimeout(this.exactSearchTimer);
-        }
-        this.exactSearchTimer = setTimeout(() => {
-          this.exactSearchTimer = null;
-          this.runExactSearch();
-        }, 300);
-      } else if (!searchKey) {
-        // 模糊模式清空搜索时恢复默认列表
-        this.listLeaf(false);
-      } else {
-        // 模糊模式：输入时先对已加载数据做本地过滤
         this.handleSearch();
       }
     },
     async handleSearchEnter() {
-      if (this.exactSearchTimer) {
-        clearTimeout(this.exactSearchTimer);
-        this.exactSearchTimer = null;
-      }
       if (!this.isKeyLeaf) {
         this.handleSearch();
         return;
@@ -2282,6 +2259,9 @@ export default {
         await this.runExactSearch();
       } else if (searchKey) {
         this.confirmFuzzySearch(searchKey);
+      } else {
+        // 清空搜索后回车恢复默认列表
+        this.listLeaf(false);
       }
     },
     async runExactSearch() {
@@ -2348,6 +2328,17 @@ export default {
     handleRefreshTree() {
       this.scrollY = 0;
       this.currentTab.expandedKeys = [];
+      const currentLeaf = this.currentTab[this.currentTab.leafType];
+      const searchKey = (currentLeaf.searchKey || '').trim();
+      if (this.isKeyLeaf && searchKey) {
+        // 存在搜索词时，刷新按钮重新执行当前搜索（模糊模式需确认）
+        if (currentLeaf.exactSearch) {
+          this.runExactSearch();
+        } else {
+          this.confirmFuzzySearch(searchKey);
+        }
+        return;
+      }
       this.listLeaf(true);
     },
     handleFocus() {
