@@ -40,6 +40,7 @@ import com.clougence.schema.editor.EditorOptions;
 import com.clougence.schema.editor.TableEditor;
 import com.clougence.schema.editor.builder.actions.Action;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.CollectionUtils;
@@ -121,6 +122,15 @@ public class DsSchemaServiceImpl implements DsSchemaService {
             return elements;
         }
         return this.remoteSchemaService.listLeaf(dsDO, levelsParam, leafType, pattern, refreshCache);
+    }
+
+    @Override
+    public KeyPage listKeyPage(DmDsDO dsDO, Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) {
+        KeyPage page = this.localSchemaService.listKeyPage(dsDO, levelsParam, leafType, cursor, count);
+        if (page != null) {
+            return page;
+        }
+        return this.remoteSchemaService.listKeyPage(dsDO, levelsParam, leafType, cursor, count);
     }
 
     @Override

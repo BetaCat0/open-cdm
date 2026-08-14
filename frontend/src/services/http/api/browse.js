@@ -2,6 +2,7 @@ export const browseApi = {
   dmBrowseListLevels: '/api/entry/browse/listLevels',
   dmBrowseDetailLevels: '/api/entry/browse/detailLevels',
   dmBrowseListLeaf: '/api/entry/browse/listLeaf',
+  dmBrowseListKeyPage: '/api/entry/browse/listKeyPage',
   dmBrowseRdbObjectDetail: '/api/entry/browse/rdbObjectDetail',
 
   dmBrowseActionsGenAction: '/api/entry/browse/actions/genAction',

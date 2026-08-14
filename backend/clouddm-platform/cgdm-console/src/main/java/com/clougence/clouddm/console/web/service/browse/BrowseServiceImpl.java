@@ -31,6 +31,7 @@ import com.clougence.clouddm.console.web.component.dsconfig.mode.DsLevels;
 import com.clougence.clouddm.console.web.component.schema.DsSchemaService;
 import com.clougence.clouddm.console.web.global.i18n.DmI18nUtils;
 import com.clougence.clouddm.console.web.global.i18n.I18nDmMsgKeys;
+import com.clougence.clouddm.console.web.model.vo.browse.BrowseKeyPageVO;
 import com.clougence.clouddm.console.web.model.vo.browse.BrowseLevelsVO;
 import com.clougence.clouddm.console.web.service.browse.model.rdb.BrowseColumnMO;
 import com.clougence.clouddm.console.web.service.browse.model.rdb.BrowseObjectMO;
@@ -43,6 +44,7 @@ import com.clougence.clouddm.platform.plugin.PluginManager;
 import com.clougence.clouddm.sdk.execute.meta.DsElement;
 import com.clougence.clouddm.sdk.execute.session.rdb.RdbSupportSpi;
 import com.clougence.schema.umi.special.rdb.*;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.CollectionUtils;
@@ -220,6 +222,20 @@ public class BrowseServiceImpl implements BrowseService {
         List<DsElement> dsObjects = this.dmDsSchemaService.listLeaf(dsDO, levelsParam, leafType, pattern, refreshCache);
 
         return dsObjects.stream().map(DmConvertUtils::convertToBrowseLevelsVO).collect(Collectors.toList());
+    }
+
+    @Override
+    public BrowseKeyPageVO listKeyPage(String puid, String uid, DsLevels levels, UmiTypes leafType, String cursor, int count) {
+        DmDsDO dsDO = levels.dsDO();
+        Map<UmiTypes, Object> levelsParam = levels.levelsParam();
+
+        KeyPage page = this.dmDsSchemaService.listKeyPage(dsDO, levelsParam, leafType, cursor, count);
+
+        BrowseKeyPageVO vo = new BrowseKeyPageVO();
+        vo.setNextCursor(page.getCursor());
+        List<Value> keys = page.getKeys() == null ? Collections.emptyList() : page.getKeys();
+        vo.setKeys(keys.stream().map(DmConvertUtils::convertToBrowseLevelsVO).collect(Collectors.toList()));
+        return vo;
     }
 
     /**

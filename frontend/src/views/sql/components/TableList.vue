@@ -33,13 +33,16 @@
             allow-clear
             v-model:value="currentTab[currentTab.leafType].searchKey"
             :placeholder="objectSearchPlaceholder"
-            @change="handleSearch"
-            @pressEnter="handleSearch"
+            @change="handleSearchChange"
+            @pressEnter="handleSearchEnter"
           >
             <template #prefix>
               <SearchOutlined class="object-search-icon" />
             </template>
           </a-input>
+          <a-checkbox v-if="isKeyLeaf" v-model:checked="objectExactSearch" class="object-exact-search-checkbox">
+            {{ $t('jing-que-sou-suo') }}
+          </a-checkbox>
           <button
             type="button"
             class="compact-search-button"
@@ -1214,6 +1217,7 @@ export default {
       default: () => {}
     },
     listLeaf: Function,
+    fuzzySearchLeaf: Function,
     handleQueryTable: Function,
     listDbTables: Function,
     handleShowStruct: Function,
@@ -1223,6 +1227,8 @@ export default {
   data() {
     return {
       dbClickTimer: null,
+      exactSearchTimer: null,
+      fuzzySearching: false,
       propertyColumns: [
         {
           title: '属性',
@@ -1501,6 +1507,21 @@ export default {
         }
       );
     },
+    isKeyLeaf() {
+      return this.currentTab.leafType === 'KEY';
+    },
+    objectExactSearch: {
+      get() {
+        const currentLeaf = this.currentTab[this.currentTab.leafType];
+        return !currentLeaf || currentLeaf.exactSearch !== false;
+      },
+      set(value) {
+        const currentLeaf = this.currentTab[this.currentTab.leafType];
+        if (currentLeaf) {
+          currentLeaf.exactSearch = value;
+        }
+      }
+    },
     filteredObjectList() {
       const currentLeaf = this.currentTab[this.currentTab.leafType];
       if (!currentLeaf || !currentLeaf.treeData) {
@@ -1508,7 +1529,8 @@ export default {
       }
 
       const searchKey = (currentLeaf.searchKey || '').trim().toLocaleLowerCase();
-      if (!searchKey) {
+      // 精确搜索模式由服务端按 pattern 过滤，这里不再做客户端过滤
+      if (!searchKey || currentLeaf.exactSearch) {
         return currentLeaf.treeData;
       }
 
@@ -2220,6 +2242,71 @@ export default {
       const pagination = this.ensureObjectPagination();
       pagination.currentPage = 1;
       await this.handleSetCurrentObjectPage();
+    },
+    handleSearchChange() {
+      if (!this.isKeyLeaf) {
+        this.handleSearch();
+        return;
+      }
+      const currentLeaf = this.currentTab[this.currentTab.leafType];
+      const searchKey = (currentLeaf.searchKey || '').trim();
+      if (currentLeaf.exactSearch) {
+        // 精确搜索：输入防抖后走服务端 pattern 查询，清空时恢复默认列表
+        if (this.exactSearchTimer) {
+          clearTimeout(this.exactSearchTimer);
+        }
+        this.exactSearchTimer = setTimeout(() => {
+          this.exactSearchTimer = null;
+          this.runExactSearch();
+        }, 300);
+      } else if (!searchKey) {
+        // 模糊模式清空搜索时恢复默认列表
+        this.listLeaf(false);
+      } else {
+        // 模糊模式：输入时先对已加载数据做本地过滤
+        this.handleSearch();
+      }
+    },
+    async handleSearchEnter() {
+      if (this.exactSearchTimer) {
+        clearTimeout(this.exactSearchTimer);
+        this.exactSearchTimer = null;
+      }
+      if (!this.isKeyLeaf) {
+        this.handleSearch();
+        return;
+      }
+      const currentLeaf = this.currentTab[this.currentTab.leafType];
+      const searchKey = (currentLeaf.searchKey || '').trim();
+      if (currentLeaf.exactSearch) {
+        await this.runExactSearch();
+      } else if (searchKey) {
+        this.confirmFuzzySearch(searchKey);
+      }
+    },
+    async runExactSearch() {
+      const currentLeaf = this.currentTab[this.currentTab.leafType];
+      const searchKey = (currentLeaf.searchKey || '').trim();
+      await this.listLeaf(false, searchKey || null);
+    },
+    confirmFuzzySearch(searchKey) {
+      if (this.fuzzySearching) {
+        return;
+      }
+      Modal.confirm({
+        title: this.$t('ti-shi'),
+        content: this.$t('mo-hu-sou-suo-hui-quan-liang-sao-miao-key-ke-neng-dui-shu-ju-ku-zao-cheng-jiao-da-ya-li-qie-su-du-jiao-man-shi-fou-ji-xu'),
+        okText: this.$t('ji-xu'),
+        cancelText: this.$t('qu-xiao'),
+        onOk: async () => {
+          this.fuzzySearching = true;
+          try {
+            await this.fuzzySearchLeaf(searchKey);
+          } finally {
+            this.fuzzySearching = false;
+          }
+        }
+      });
     },
     handleExpandCompactSearch() {
       const container = this.$el;
@@ -4012,6 +4099,18 @@ export default {
     :deep(.ant-input-prefix) {
       color: var(--text-primary);
     }
+
+    .object-exact-search-checkbox {
+      flex: 0 0 auto;
+      margin-left: 4px;
+      white-space: nowrap;
+
+      :deep(.ant-checkbox + span) {
+        padding-inline-start: 4px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+    }
   }
 }
 
@@ -4064,6 +4163,10 @@ export default {
 @container (max-width: 150px) {
   .search-border {
     :deep(.ant-input-affix-wrapper) {
+      display: none;
+    }
+
+    .object-exact-search-checkbox {
       display: none;
     }
 

@@ -37,8 +37,10 @@ import com.clougence.clouddm.console.web.component.dsconfig.mode.DsLevels;
 import com.clougence.clouddm.console.web.constants.DmControllerUrlPrefix;
 import com.clougence.clouddm.console.web.global.jwtsession.RequestAuth;
 import com.clougence.clouddm.console.web.model.fo.browse.BrowseDetailFO;
+import com.clougence.clouddm.console.web.model.fo.browse.BrowseKeyPageFO;
 import com.clougence.clouddm.console.web.model.fo.browse.BrowseLeafFO;
 import com.clougence.clouddm.console.web.model.fo.browse.BrowseLevelsFO;
+import com.clougence.clouddm.console.web.model.vo.browse.BrowseKeyPageVO;
 import com.clougence.clouddm.console.web.model.vo.browse.BrowseLevelsVO;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.browse.BrowseService;
@@ -55,6 +57,7 @@ import com.clougence.clouddm.sdk.security.auth.def.SecDataAuthLabel;
 import com.clougence.rdp.service.RdpDsEnvService;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.utils.CollectionUtils;
+import com.clougence.utils.StringUtils;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -188,6 +191,35 @@ public class BrowseController {
             }).collect(Collectors.toList());
         }
         return ResWebDataUtils.buildSuccess(vos);
+    }
+
+    @RequestAuth(DM_QUERY_CONSOLE)
+    @RequestMapping(value = "/listKeyPage", method = RequestMethod.POST)
+    public ResWebData<?> listKeyPage(@Valid @RequestBody BrowseKeyPageFO fo, HttpServletRequest request) {
+        String puid = (String) request.getAttribute(RdpUserService.PUID);
+        String uid = (String) request.getAttribute(RdpUserService.UID);
+        if (fo.getLevels().size() < 2) {
+            return ResWebDataUtils.buildSuccess(null);
+        }
+
+        DsLevels levels = this.dmDsConfigService.parseLevels(fo.getLevels());
+        this.objectCacheDao.ownDataSource(puid, levels.dsDO().getId());
+        DsResPath dsResource = RdpAuthUtils.genResPathByList(levels.dbLevels());
+        this.dmAuthServiceForBiz.checkBrowseAuth(puid, uid, levels.dsDO().getId(), AuthKind.DataSource, dsResource, SecDataAuthLabel.DM_DAUTH_QUERY);
+
+        UmiTypes leafType = UmiTypes.valueOfCode(fo.getLeafType());
+        String cursor = StringUtils.isBlank(fo.getCursor()) ? "0" : fo.getCursor();
+        int count = fo.getCount() == null || fo.getCount() <= 0 ? 500 : fo.getCount();
+
+        BrowseKeyPageVO vo = this.browseService.listKeyPage(puid, uid, levels, leafType, cursor, count);
+
+        ResourceAccessInfo resourceAccessInfo = this.dmDsAuthService.getAllowBrowseInfo(levels, uid);
+        if (!resourceAccessInfo.isAllAllow() && CollectionUtils.isNotEmpty(vo.getKeys())) {
+            vo.setKeys(vo.getKeys().stream().filter(leaf -> {
+                return resourceAccessInfo.getAllowQueryList().contains(leaf.getObjName());
+            }).collect(Collectors.toList()));
+        }
+        return ResWebDataUtils.buildSuccess(vo);
     }
 
     @RequestAuth(DM_QUERY_CONSOLE)

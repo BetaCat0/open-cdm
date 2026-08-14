@@ -2655,6 +2655,8 @@
   "xiu-gai-shu-ju-yuan-can-shu-shi-li": "Modify the dataSource parameters of {0}.",
   "sou-suo-biao-fen-hao-fen-ge-ke-pi-liang-shai-xuan": "Search table, semicolon-separated for batch search.",
   "sou-suo": "Search",
+  "jing-que-sou-suo": "Exact Search",
+  "mo-hu-sou-suo-hui-quan-liang-sao-miao-key-ke-neng-dui-shu-ju-ku-zao-cheng-jiao-da-ya-li-qie-su-du-jiao-man-shi-fou-ji-xu": "Fuzzy search scans all keys, which may put heavy pressure on the database and be slow. Continue?",
   "sou-suo-shi-bai": "Search failed",
   "qing-tian-xie-zheng-que-de-biao-ming-bing-yi-fen-hao-fen-ge": "Please enter the correct tableNames and separate them with semicolons.",
   "keystore-mi-ma": ".keystore password",

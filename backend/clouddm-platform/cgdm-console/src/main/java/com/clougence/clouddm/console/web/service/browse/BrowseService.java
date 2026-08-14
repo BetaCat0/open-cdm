@@ -18,6 +18,7 @@ package com.clougence.clouddm.console.web.service.browse;
 import java.util.List;
 
 import com.clougence.clouddm.console.web.component.dsconfig.mode.DsLevels;
+import com.clougence.clouddm.console.web.model.vo.browse.BrowseKeyPageVO;
 import com.clougence.clouddm.console.web.model.vo.browse.BrowseLevelsVO;
 import com.clougence.clouddm.console.web.service.browse.model.rdb.BrowseColumnMO;
 import com.clougence.clouddm.console.web.service.browse.model.rdb.BrowseObjectMO;
@@ -39,6 +40,9 @@ public interface BrowseService {
 
     /** for service API '/browse/listLeaf' */
     List<BrowseLevelsVO> listLeaf(String puid, String uid, DsLevels levels, UmiTypes leafType, String pattern, boolean refreshCache);
+
+    /** for service API '/browse/listKeyPage' */
+    BrowseKeyPageVO listKeyPage(String puid, String uid, DsLevels levels, UmiTypes leafType, String cursor, int count);
 
     /** for service API '/browse/detailLevels' */
     BrowseLevelsVO detailLevels(String puid, String uid, DsLevels levels);

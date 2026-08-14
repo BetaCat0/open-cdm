@@ -32,6 +32,7 @@ import com.clougence.schema.editor.domain.ETable;
 import com.clougence.schema.editor.provider.SqlBuilder;
 import com.clougence.schema.umi.service.RdbUmiServiceDm;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.ExceptionUtils;
@@ -191,6 +192,17 @@ public abstract class DefaultRdbMetaService implements DsMetaService {
             }).collect(Collectors.toList());
         } catch (Exception e) {
             String msg = "listLeaf error.msg:" + ExceptionUtils.getRootCauseMessage(e);
+            log.error(msg, e);
+            throw new RuntimeException(msg, e);
+        }
+    }
+
+    @Override
+    public KeyPage listKeyPage(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) {
+        try {
+            return this.rdbSession.executeQuery(con -> rdbUmiService(con).listKeyPage(levelsParam, leafType, cursor, count));
+        } catch (Exception e) {
+            String msg = "listKeyPage error.msg:" + ExceptionUtils.getRootCauseMessage(e);
             log.error(msg, e);
             throw new RuntimeException(msg, e);
         }

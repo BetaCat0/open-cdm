@@ -45,6 +45,7 @@ import com.clougence.clouddm.sdk.ui.template.CmdTemplateOption;
 import com.clougence.schema.editor.EditorContext;
 import com.clougence.schema.editor.EditorOptions;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.JsonUtils;
@@ -221,6 +222,19 @@ public class RemoteDsSchemaService implements DsSchemaService {
             MetaInformationType metaType = MetaInformationType.valueOfCode(leafType.getTypeName() + "List");
             metaService.putListCache(dsDO.getId(), catalog, schema, metaType, JsonUtils.toJson(dsElements));
             return dsElements;
+        } catch (Exception e) {
+            dsService.handleException(dsConfig, e);
+            throw e;
+        }
+    }
+
+    @Override
+    public KeyPage listKeyPage(DmDsDO dsDO, Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) {
+        RSocketSendDTO sendDTO = genClusterSendDTO(dsDO);
+        DataSourceConfig dsConfig = this.fetchDsConfig(dsDO, levelsParam);
+        this.dsService.changeStatusIfNecessary(sendDTO, dsConfig, levelsParam);
+        try {
+            return this.metaRService.listKeyPage(sendDTO, dsConfig, levelsParam, leafType, cursor, count);
         } catch (Exception e) {
             dsService.handleException(dsConfig, e);
             throw e;

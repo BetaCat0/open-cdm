@@ -24,6 +24,7 @@ import java.util.Map;
 import com.clougence.clouddm.dsfamily.execute.AbstractRdbUmiService;
 import com.clougence.schema.umi.service.RdbUmiServiceDm;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.StringUtils;
@@ -54,6 +55,17 @@ public class RedisUmiServiceDm extends AbstractRdbUmiService<RedisMetaProviderDm
                 return this.metadataSupplier.eGet().keysInfo(schema, pattern, 500);
             default:
                 throw new UnsupportedOperationException("listLeaf of " + leafType + " Unsupported.");
+        }
+    }
+
+    @Override
+    public KeyPage listKeyPage(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) throws SQLException {
+        String schema = StringUtils.toString(levelsParam.get(UmiTypes.Schema));
+        switch (leafType) {
+            case Key:
+                return this.metadataSupplier.eGet().scanKeys(schema, cursor, count);
+            default:
+                throw new UnsupportedOperationException("listKeyPage of " + leafType + " Unsupported.");
         }
     }
 

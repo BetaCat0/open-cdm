@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 
@@ -35,6 +36,8 @@ public interface RdbUmiServiceDm extends UmiService {
     Value detailLevel(List<UmiTypes> levels, Map<UmiTypes, Object> levelsParam) throws SQLException;
 
     List<Value> listLeaf(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String pattern) throws SQLException;
+
+    KeyPage listKeyPage(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) throws SQLException;
 
     Value detailLeaf(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String leafName) throws SQLException;
 

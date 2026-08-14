@@ -28,6 +28,7 @@ import com.clougence.clouddm.sdk.ui.template.CmdTemplateOption;
 import com.clougence.schema.editor.EditorContext;
 import com.clougence.schema.editor.EditorOptions;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 
@@ -55,6 +56,8 @@ public interface DsSchemaService {
     DsElement detailLevel(DmDsDO dsDO, List<UmiTypes> levels, Map<UmiTypes, Object> levelsParam);
 
     List<DsElement> listLeaf(DmDsDO dsDO, Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String pattern, boolean refreshCache);
+
+    KeyPage listKeyPage(DmDsDO dsDO, Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count);
 
     Value detailLeaf(DmDsDO dsDO, Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String leafName, boolean refreshCache);
 

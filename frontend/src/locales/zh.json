@@ -2662,6 +2662,8 @@
   "qing-wei-xu-yao-pi-liang-she-zhi-da-mo-xing-de-biao-jin-xing-qian-ru-pei-zhi": "请为需要批量设置大模型嵌入的表进行嵌入配置",
   "sou-suo-biao-fen-hao-fen-ge-ke-pi-liang-shai-xuan": "搜索表，分号分割可批量搜索",
   "sou-suo": "搜索",
+  "jing-que-sou-suo": "精确搜索",
+  "mo-hu-sou-suo-hui-quan-liang-sao-miao-key-ke-neng-dui-shu-ju-ku-zao-cheng-jiao-da-ya-li-qie-su-du-jiao-man-shi-fou-ji-xu": "模糊搜索会全量扫描 Key，可能对数据库造成较大压力且速度较慢，是否继续？",
   "sou-suo-shi-bai": "搜索失败",
   "qing-tian-xie-zheng-que-de-biao-ming-bing-yi-fen-hao-fen-ge": "请填写正确的表名并以分号分割",
   "keystore-mi-ma": ".keystore密码",

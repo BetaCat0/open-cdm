@@ -34,6 +34,7 @@ import com.clougence.schema.umi.special.rdb.RdbForeignKey;
 import com.clougence.schema.umi.special.rdb.RdbIndex;
 import com.clougence.schema.umi.special.rdb.RdbTable;
 import com.clougence.schema.umi.special.rdb.RdbValue;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiConstraint;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
@@ -190,30 +191,73 @@ public class ValkeyMetaProviderDm extends AbstractMetadataProvider implements Me
                 }
             }
 
-            List<Value> result = new ArrayList<>();
-            if (CollectionUtils.isNotEmpty(someKey)) {
-                String typeCommand = "type \"" + String.join("\" \"", someKey) + "\"";
-                try (PreparedStatement ps = conn.prepareStatement(typeCommand)) {
-                    for (int i = 0; i < someKey.size(); i++) {
-                        ps.setString(i + 1, someKey.get(i));
-                    }
+            return queryKeysWithType(conn, someKey);
+        }
+    }
 
+    /**
+     * 按 SCAN 游标分页扫描 key。SCAN 单页可能返回 0 个 key 且游标不为 0（此时结果集为空取不到新游标），
+     * 因此空页时继续向后扫描，直到拿到 key 或遍历结束。
+     */
+    public KeyPage scanKeys(String schema, String cursor, int count) throws SQLException {
+        try (Connection conn = this.connectSupplier.eGet()) {
+            // select db
+            try (PreparedStatement ps = conn.prepareStatement("select ?")) {
+                ps.setString(1, schema);
+                ps.execute();
+            }
+
+            String nextCursor = StringUtils.isBlank(cursor) ? "0" : cursor;
+            List<String> someKey = new ArrayList<>();
+            while (true) {
+                try (PreparedStatement ps = conn.prepareStatement("scan ? count ?")) {
+                    ps.setString(1, nextCursor);
+                    ps.setInt(2, count);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
-                            RdbValue keyInfo = new RdbValue();
-                            String key = rs.getString("KEY");
-                            String type = rs.getString("TYPE");
-
-                            keyInfo.setValue(key);
-                            keyInfo.setAttribute(RdbAttributeNames.OBJ_UI_TIPS, "[" + ValkeyMetaProviderUtils.keyTypeDesc(type) + "]");
-                            keyInfo.setUmiType(UmiTypes.Key);
-                            result.add(keyInfo);
+                            someKey.add(rs.getString("KEY"));
+                            nextCursor = rs.getString("CURSOR");
                         }
                     }
                 }
+                if (CollectionUtils.isNotEmpty(someKey) || "0".equals(nextCursor)) {
+                    break;
+                }
             }
+
+            KeyPage page = new KeyPage();
+            page.setCursor(nextCursor);
+            page.setKeys(queryKeysWithType(conn, someKey));
+            return page;
+        }
+    }
+
+    private List<Value> queryKeysWithType(Connection conn, List<String> keys) throws SQLException {
+        List<Value> result = new ArrayList<>();
+        if (CollectionUtils.isEmpty(keys)) {
             return result;
         }
+
+        String typeCommand = "type \"" + String.join("\" \"", keys) + "\"";
+        try (PreparedStatement ps = conn.prepareStatement(typeCommand)) {
+            for (int i = 0; i < keys.size(); i++) {
+                ps.setString(i + 1, keys.get(i));
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    RdbValue keyInfo = new RdbValue();
+                    String key = rs.getString("KEY");
+                    String type = rs.getString("TYPE");
+
+                    keyInfo.setValue(key);
+                    keyInfo.setAttribute(RdbAttributeNames.OBJ_UI_TIPS, "[" + ValkeyMetaProviderUtils.keyTypeDesc(type) + "]");
+                    keyInfo.setUmiType(UmiTypes.Key);
+                    result.add(keyInfo);
+                }
+            }
+        }
+        return result;
     }
 
     public Value keyInfo(String schema, String keyName) throws SQLException {

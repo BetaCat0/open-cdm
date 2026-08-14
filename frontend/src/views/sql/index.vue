@@ -97,6 +97,7 @@
                   :get-node-data="getTableNodeData"
                   :handle-add-tab="handleAddTab"
                   :list-leaf="listLeaf"
+                  :fuzzy-search-leaf="fuzzySearchLeaf"
                   :table-list-loading="tableListLoading"
                   :currentTab="currentTab"
                   :handle-query-table="handleQueryTable"
@@ -662,7 +663,7 @@ export default {
         { message: this.$refs.sqlViewer?.onmessage }
       );
     },
-    async listLeaf(isRefreshCache = false) {
+    async listLeaf(isRefreshCache = false, pattern = null) {
       const currentTab = this.currentTab;
       const { node, leafType } = currentTab;
 
@@ -682,6 +683,7 @@ export default {
           data: {
             levels: node.levels.map((l) => node[l].id),
             leafType,
+            pattern,
             refreshCache: isRefreshCache
           }
         });
@@ -690,27 +692,17 @@ export default {
           const completionKey = node.key;
           const obj = {};
           leafRes.data.forEach((leaf) => {
-            const { objName, objType, objAttr } = leaf;
-            const tempObjName = objAttr && objAttr.rdb_roi ? objAttr.rdb_roi : objName;
-            obj[objName] = leaf;
-            leafList.push({
-              title: tempObjName,
-              key: `${node.key}.\`${tempObjName}\``,
-              leafKey: `${node.key}.\`${tempObjName}\``,
-              nodeType: objType,
-              children: [],
-              icon: objType,
-              isRoot: true,
-              objAttr,
-              objName,
-              isLeaf: !this.getLeafExpand(node.INSTANCE.attr.dsType).includes(objType)
-            });
+            obj[leaf.objName] = leaf;
+            leafList.push(this.buildKeyLeafNode(node, leaf));
           });
 
-          if (this.completionData[completionKey]) {
-            this.completionData[completionKey][leafType] = obj;
-          } else {
-            this.completionData[completionKey] = { [leafType]: obj };
+          // 带 pattern 的精确搜索不覆盖补全数据
+          if (!pattern) {
+            if (this.completionData[completionKey]) {
+              this.completionData[completionKey][leafType] = obj;
+            } else {
+              this.completionData[completionKey] = { [leafType]: obj };
+            }
           }
 
           currentTab[leafType].treeData = leafList;
@@ -734,6 +726,73 @@ export default {
       }
 
       this.storeQueryTabs();
+    },
+    buildKeyLeafNode(node, leaf) {
+      const { objName, objType, objAttr } = leaf;
+      const tempObjName = objAttr && objAttr.rdb_roi ? objAttr.rdb_roi : objName;
+      return {
+        title: tempObjName,
+        key: `${node.key}.\`${tempObjName}\``,
+        leafKey: `${node.key}.\`${tempObjName}\``,
+        nodeType: objType,
+        children: [],
+        icon: objType,
+        isRoot: true,
+        objAttr,
+        objName,
+        isLeaf: !this.getLeafExpand(node.INSTANCE.attr.dsType).includes(objType)
+      };
+    },
+    // 模糊搜索：按 SCAN 游标分页拉取全部 key，客户端做大小写不敏感的包含匹配，渐进更新结果树
+    async fuzzySearchLeaf(searchKey) {
+      const { node, leafType } = this.currentTab;
+
+      this.tableListLoading = true;
+
+      const leafList = [];
+      const matchedNames = new Set();
+      const matchKey = searchKey.toLocaleLowerCase();
+      let cursor = '0';
+      let finished = false;
+
+      try {
+        while (!finished) {
+          const pageRes = await this.$services.dmBrowseListKeyPage({
+            data: {
+              levels: node.levels.map((l) => this.currentTab.node[l].id),
+              leafType,
+              cursor,
+              count: 500
+            }
+          });
+
+          if (!pageRes.success || !pageRes.data) {
+            break;
+          }
+
+          // 搜索词已变化时终止本轮模糊搜索
+          if ((this.currentTab[leafType].searchKey || '').trim().toLocaleLowerCase() !== matchKey) {
+            break;
+          }
+
+          cursor = pageRes.data.nextCursor || '0';
+          finished = cursor === '0';
+
+          (pageRes.data.keys || []).forEach((leaf) => {
+            const objName = leaf.objName || '';
+            if (matchedNames.has(objName) || !objName.toLocaleLowerCase().includes(matchKey)) {
+              return;
+            }
+            matchedNames.add(objName);
+            leafList.push(this.buildKeyLeafNode(node, leaf));
+          });
+
+          this.currentTab[leafType].treeData = leafList;
+          await this.$refs.tableList.handleSetData(leafList);
+        }
+      } finally {
+        this.tableListLoading = false;
+      }
     },
     async handleAddTab(type, node, options = {}) {
       this.storeActiveTab();
@@ -848,6 +907,7 @@ export default {
               tab[tabKey.type] = {
                 ...tabKey,
                 searchKey: '',
+                exactSearch: true,
                 treeData: []
               };
             });

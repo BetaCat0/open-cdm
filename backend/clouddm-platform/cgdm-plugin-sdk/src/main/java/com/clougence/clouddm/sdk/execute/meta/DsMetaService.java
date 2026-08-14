@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 
@@ -41,6 +42,8 @@ public interface DsMetaService {
     DsElement detailLevel(List<UmiTypes> levels, Map<UmiTypes, Object> levelsParam);
 
     List<DsElement> listLeaf(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String pattern);
+
+    KeyPage listKeyPage(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count);
 
     Value detailLeaf(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String leafName);
 

@@ -133,6 +133,7 @@ import com.clougence.rdp.service.openapi.model.ApiListDsFO;
 import com.clougence.schema.metadata.FieldType;
 import com.clougence.schema.umi.special.rdb.*;
 import com.clougence.schema.umi.struts.UmiTypes;
+import com.clougence.schema.umi.struts.Value;
 import com.clougence.schema.umi.struts.constraint.ConstraintObject;
 import com.clougence.schema.umi.struts.constraint.GeneralConstraintType;
 import com.clougence.utils.CollectionUtils;
@@ -372,6 +373,18 @@ public class DmConvertUtils {
         vo.setObjName(dsObject.getObjName());
         vo.setObjType(DsMenuType.valueOfCode(dsObject.getObjType().getTypeName()).getTypeName());
         vo.setObjAttr(dsObject.getObjAttr());
+        return vo;
+    }
+
+    public static BrowseLevelsVO convertToBrowseLevelsVO(Value value) {
+        if (value == null) {
+            return null;
+        }
+        BrowseLevelsVO vo = new BrowseLevelsVO();
+        vo.setObjId("-1");
+        vo.setObjName(value.asValue());
+        vo.setObjType(DsMenuType.valueOfCode(value.getUmiType().getTypeName()).getTypeName());
+        vo.setObjAttr(new HashMap<>(value.getAttributes()));
         return vo;
     }
 

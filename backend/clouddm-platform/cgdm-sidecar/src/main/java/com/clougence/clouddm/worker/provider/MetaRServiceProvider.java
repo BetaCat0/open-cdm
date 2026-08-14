@@ -36,6 +36,7 @@ import com.clougence.clouddm.worker.component.resource.OnlineDsResourceManager;
 import com.clougence.clouddm.worker.component.session.SessionAgent;
 import com.clougence.clouddm.worker.component.session.SessionManager;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.ExceptionUtils;
@@ -149,6 +150,17 @@ public class MetaRServiceProvider implements MetaRService {
             return session.getMetaService().listLeaf(levelsParam, leafType, pattern);
         } catch (Exception e) {
             String msg = "listLeaf error.msg:" + ExceptionUtils.getRootCauseMessage(e);
+            log.error(msg, e);
+            throw new RuntimeException(msg, e);
+        }
+    }
+
+    @Override
+    public KeyPage listKeyPage(RSocketSendDTO sendDTO, DataSourceConfig dbConfig, Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) {
+        try (Session session = metaSession(dbConfig, levelsParam)) {
+            return session.getMetaService().listKeyPage(levelsParam, leafType, cursor, count);
+        } catch (Exception e) {
+            String msg = "listKeyPage error.msg:" + ExceptionUtils.getRootCauseMessage(e);
             log.error(msg, e);
             throw new RuntimeException(msg, e);
         }

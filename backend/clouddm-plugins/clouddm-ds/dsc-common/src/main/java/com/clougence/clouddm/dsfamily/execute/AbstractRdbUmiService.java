@@ -23,6 +23,7 @@ import com.clougence.clouddm.sdk.execute.session.rdb.DmRdbUmiService;
 import com.clougence.schema.DsType;
 import com.clougence.schema.umi.service.AbstractUmiService;
 import com.clougence.schema.umi.special.rdb.RdbColumn;
+import com.clougence.schema.umi.struts.KeyPage;
 import com.clougence.schema.umi.struts.UmiTypes;
 import com.clougence.schema.umi.struts.Value;
 import com.clougence.utils.StringUtils;
@@ -52,6 +53,11 @@ public abstract class AbstractRdbUmiService<T extends AbstractMetadataProvider> 
         UmiTypes leafType = levels.isEmpty() ? null : levels.get(levels.size() - 1);
         String leafName = StringUtils.toString(levelsParam.get(leafType));
         return this.detailLeaf(levelsParam, leafType, leafName);
+    }
+
+    @Override
+    public KeyPage listKeyPage(Map<UmiTypes, Object> levelsParam, UmiTypes leafType, String cursor, int count) throws SQLException {
+        throw new UnsupportedOperationException();
     }
 
     @Override
