@@ -39,6 +39,7 @@ import com.clougence.clouddm.console.web.model.fo.UpsertUserConfigFO;
 import com.clougence.clouddm.console.web.model.fo.user.GetUserSpecifiedConfsFO;
 import com.clougence.clouddm.console.web.model.lo.UpsertUserConfigLO;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.platform.dal.model.ResourceType;
 import com.clougence.clouddm.platform.dal.model.monitor.AuditType;
 import com.clougence.clouddm.platform.dal.model.monitor.SecurityLevel;
@@ -100,8 +101,8 @@ public class RdpUserConfigController {
 
         List<UpsertUserConfigLO> configLOs = userConfigService.upsertConfigValue(puid, configFO);
 
-        rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-            .getRemoteAddr(), uid, configLOs, SecurityLevel.HIGH, AuditType.UPDATE_SYSTEM_CONFIG, ResourceType.ACCOUNT);
+        rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+            .getClientIp(request), uid, configLOs, SecurityLevel.HIGH, AuditType.UPDATE_SYSTEM_CONFIG, ResourceType.ACCOUNT);
         return ResWebDataUtils.buildSuccess();
     }
 }

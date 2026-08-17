@@ -39,6 +39,7 @@ import com.clougence.clouddm.console.web.global.jwtsession.RequestAuth;
 import com.clougence.clouddm.console.web.model.fo.LoginFO;
 import com.clougence.clouddm.console.web.service.login.LoginDefService;
 import com.clougence.clouddm.console.web.service.login.LoginService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.RdpWebUtils;
 import com.clougence.clouddm.platform.dal.access.AuthDal;
 import com.clougence.clouddm.platform.dal.access.NamingDao;
@@ -241,7 +242,7 @@ public class CallbackController {
 
             if (!login.isSuccess()) {
                 if (StringUtils.isNotBlank(login.getPuid()) && StringUtils.isNotBlank(login.getUid())) {
-                    opAuditService.logAndAddOperationAudit(login.getPuid(), login.getUid(), request.getRequestURI(), request.getRemoteAddr(), login.getUid(), login
+                    opAuditService.logAndAddOperationAudit(login.getPuid(), login.getUid(), request.getRequestURI(), ClientIpUtils.getClientIp(request), login.getUid(), login
                         .getErrMsg(), SecurityLevel.NORMAL, AuditType.LOGIN_FAIL, ResourceType.ACCOUNT);
                 }
                 return this.redirectToFailed(request, response, I18nRdpMsgKeys.LOGIN_SSO_LOGIN_ERROR.name(), login.getErrMsg());

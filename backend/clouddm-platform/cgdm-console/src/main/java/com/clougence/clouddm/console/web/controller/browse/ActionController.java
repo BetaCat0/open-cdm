@@ -44,6 +44,7 @@ import com.clougence.clouddm.console.web.model.vo.editor.table.TableEditorFieldF
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.browse.ActionService;
 import com.clougence.clouddm.console.web.service.browse.model.ActionTargetMO;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.DmConvertUtils;
 import com.clougence.clouddm.console.web.util.DsResPathObj;
 import com.clougence.clouddm.console.web.util.RdpAuthUtils;
@@ -120,7 +121,7 @@ public class ActionController {
         String dataAuthLabel = mo.getActionType().getDataAuth();
         DsResPathObj dsResource = RdpAuthUtils.genResPathByList(levels.dbLevels(), mo.getTargetName());
         this.dmAuthServiceForBiz.checkResPath(puid, uid, dsID, AuthKind.DataSource, dsResource, dataAuthLabel);
-        List<String> result = this.actionService.doAction(puid, uid, levels, mo, request.getRemoteAddr());
+        List<String> result = this.actionService.doAction(puid, uid, levels, mo, ClientIpUtils.getClientIp(request));
         BrowseGenSqlVO vo = new BrowseGenSqlVO();
         vo.setDanger(mo.getActionType().isDanger());
         vo.setSql(StringUtils.join(result.toArray(), "\n\n"));

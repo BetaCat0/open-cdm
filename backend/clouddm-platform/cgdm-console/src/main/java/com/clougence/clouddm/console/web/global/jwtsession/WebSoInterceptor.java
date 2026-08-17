@@ -25,6 +25,7 @@ import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.utils.StringUtils;
 
 import jakarta.annotation.Resource;
@@ -41,6 +42,7 @@ public class WebSoInterceptor implements HandshakeInterceptor {
     public static final String  WS_USER_ROLE    = "WS_USER_ROLE";
     public static final String  WS_REQUEST_URI  = "WS_REQUEST_URI";
     public static final String  WS_CHECK_RESULT = "WS_CHECK_RESULT";
+    public static final String  WS_CLIENT_IP    = "WS_CLIENT_IP";
 
     @Resource
     private JwtManager          sessionManager;
@@ -85,6 +87,7 @@ public class WebSoInterceptor implements HandshakeInterceptor {
             map.put(WS_USER_ROLE, userRole);
         }
         map.put(WS_REQUEST_URI, requestURI);
+        map.put(WS_CLIENT_IP, ClientIpUtils.getClientIp(httpReq));
         map.put(WS_CHECK_RESULT, checkResult);
         return true;
     }

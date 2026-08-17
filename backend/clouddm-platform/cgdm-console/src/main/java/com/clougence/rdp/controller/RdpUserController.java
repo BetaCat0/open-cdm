@@ -57,6 +57,7 @@ import com.clougence.clouddm.console.web.model.vo.ResourceSummaryVO;
 import com.clougence.clouddm.console.web.service.auth.RdpRoleService;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.login.LoginMFAService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.RdpConvertUtils;
 import com.clougence.clouddm.console.web.util.Sm2Utils;
 import com.clougence.clouddm.platform.dal.access.AuthDal;
@@ -281,8 +282,8 @@ public class RdpUserController {
         if (resetOpPasswdMO.isSuccess()) {
             addOpPwdTokenToCookie(response, uid);
 
-            this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-                .getRemoteAddr(), uid, "", SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_OP_PWD, ResourceType.ACCOUNT);
+            this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+                .getClientIp(request), uid, "", SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_OP_PWD, ResourceType.ACCOUNT);
 
             return ResWebDataUtils.buildSuccess();
         } else {
@@ -303,8 +304,8 @@ public class RdpUserController {
         if (mo.isSuccess()) {
             logout(response);
 
-            this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-                .getRemoteAddr(), uid, "", SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_PWD, ResourceType.ACCOUNT);
+            this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+                .getClientIp(request), uid, "", SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_PWD, ResourceType.ACCOUNT);
 
             return ResWebDataUtils.buildSuccess();
         } else {
@@ -330,7 +331,7 @@ public class RdpUserController {
         UpdateUserInfoMO mo = rdpUserService.resetSubAccountPwd(resetPwdFO, uid);
 
         if (mo.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), resetPwdFO
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), resetPwdFO
                 .getSubAccountUid(), "", SecurityLevel.HIGH, AuditType.UPDATE_SUB_ACCOUNT_PWD, ResourceType.ACCOUNT);
             return ResWebDataUtils.buildSuccess();
         } else {
@@ -356,7 +357,7 @@ public class RdpUserController {
 
         logout(response);
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), uid, res
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), uid, res
             .getConfigLO(), SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_PHONE, ResourceType.ACCOUNT);
 
         return ResWebDataUtils.buildSuccess();
@@ -384,7 +385,7 @@ public class RdpUserController {
 
         logout(response);
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), uid, res
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), uid, res
             .getConfigLO(), SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_EMAIL, ResourceType.ACCOUNT);
 
         return ResWebDataUtils.buildSuccess();
@@ -401,7 +402,7 @@ public class RdpUserController {
             return ResWebDataUtils.buildError(res.getErrorMsg());
         }
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), uid, res
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), uid, res
             .getConfigLO(), SecurityLevel.NORMAL, AuditType.UPDATE_ACCOUNT_USER_NAME, ResourceType.ACCOUNT);
 
         return ResWebDataUtils.buildSuccess();
@@ -472,7 +473,7 @@ public class RdpUserController {
         //            this.saasService.updateUserPhone(uid, fo.getPhone());
         //        }
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), uid, res
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), uid, res
             .getConfigLO(), SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_PHONE, ResourceType.ACCOUNT);
 
         return ResWebDataUtils.buildSuccess();
@@ -497,7 +498,7 @@ public class RdpUserController {
         //            this.saasService.updateUserEmail(uid, fo.getEmail());
         //        }
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), uid, res
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), uid, res
             .getConfigLO(), SecurityLevel.HIGH, AuditType.UPDATE_ACCOUNT_EMAIL, ResourceType.ACCOUNT);
 
         return ResWebDataUtils.buildSuccess();
@@ -512,8 +513,8 @@ public class RdpUserController {
         ResWebData<RdpUserAkSkVO> resWebData = this.rdpUserService.queryAkSk(puid, fo);
 
         if (resWebData.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-                .getRemoteAddr(), uid, fo, SecurityLevel.HIGH, AuditType.QUERY_ACCOUNT_AK_SK, ResourceType.ACCOUNT);
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+                .getClientIp(request), uid, fo, SecurityLevel.HIGH, AuditType.QUERY_ACCOUNT_AK_SK, ResourceType.ACCOUNT);
         }
 
         return resWebData;
@@ -528,8 +529,8 @@ public class RdpUserController {
         ResWebData<String> resWebData = this.rdpUserService.resetAkSk(puid, fo);
 
         if (resWebData.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-                .getRemoteAddr(), uid, fo, SecurityLevel.HIGH, AuditType.RESET_ACCOUNT_AK_SK, ResourceType.ACCOUNT);
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+                .getClientIp(request), uid, fo, SecurityLevel.HIGH, AuditType.RESET_ACCOUNT_AK_SK, ResourceType.ACCOUNT);
 
             logout(response);
         }

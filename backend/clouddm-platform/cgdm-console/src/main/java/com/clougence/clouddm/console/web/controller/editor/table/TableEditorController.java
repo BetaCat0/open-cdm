@@ -36,6 +36,7 @@ import com.clougence.clouddm.console.web.model.vo.editor.table.TableEditorForm;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.editor.DsTableEditorService;
 import com.clougence.clouddm.console.web.service.editor.model.ResultSetDTO;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.DsResPath;
 import com.clougence.clouddm.console.web.util.RdpAuthUtils;
 import com.clougence.clouddm.platform.dal.access.ObjectCacheDao;
@@ -127,7 +128,7 @@ public class TableEditorController {
         DsResPath dsResource = RdpAuthUtils.genResPathByList(levels.dbLevels(), fo.getTable());
         this.dmAuthServiceForBiz.checkResPath(puid, uid, levels.dsDO().getId(), AuthKind.DataSource, dsResource, SecDataAuthLabel.DM_DAUTH_DDL);
 
-        List<ResultSetDTO> dtoList = this.tableEditorService.tableEditorSave(puid, uid, levels, fo, request.getRemoteAddr());
+        List<ResultSetDTO> dtoList = this.tableEditorService.tableEditorSave(puid, uid, levels, fo, ClientIpUtils.getClientIp(request));
         return ResWebDataUtils.buildSuccess(dtoList);
     }
 

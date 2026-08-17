@@ -44,6 +44,7 @@ import com.clougence.clouddm.console.web.model.fo.security.*;
 import com.clougence.clouddm.console.web.model.vo.ResAuthVO;
 import com.clougence.clouddm.console.web.model.vo.role.RoleAuthTreeVO;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.RdpAuthUtils;
 import com.clougence.clouddm.console.web.util.RdpConvertUtils;
 import com.clougence.clouddm.platform.dal.model.ResourceType;
@@ -151,7 +152,7 @@ public class RdpResAuthController {
 
         authServiceForManage.modifyUserAuth(puid, fo);
 
-        opAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo
+        opAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo
             .getTargetUid(), fo, SecurityLevel.HIGH, AuditType.MODIFY_SUB_ACCOUNT_AUTH, ResourceType.ACCOUNT);
 
         return ResWebDataUtils.buildSuccess(true);
@@ -167,8 +168,8 @@ public class RdpResAuthController {
         targetUids.forEach(targetUid -> authServiceForBiz.checkOperateOtherUserAuth(uid, targetUid));
         authServiceForManage.batchModifyUserAuth(puid, fo);
 
-        targetUids.forEach(targetUid -> opAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-            .getRemoteAddr(), targetUid, fo, SecurityLevel.HIGH, AuditType.MODIFY_SUB_ACCOUNT_AUTH, ResourceType.ACCOUNT));
+        targetUids.forEach(targetUid -> opAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+            .getClientIp(request), targetUid, fo, SecurityLevel.HIGH, AuditType.MODIFY_SUB_ACCOUNT_AUTH, ResourceType.ACCOUNT));
 
         return ResWebDataUtils.buildSuccess(targetUids.size());
     }

@@ -58,6 +58,7 @@ import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.cluster.ClusterService;
 import com.clougence.clouddm.console.web.service.datasource.DmDsWebService;
 import com.clougence.clouddm.console.web.service.upload.ConsoleUploadService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.DmConvertUtils;
 import com.clougence.clouddm.console.web.util.RandomStrUtils;
 import com.clougence.clouddm.console.web.util.RdpAuthUtils;
@@ -185,7 +186,7 @@ public class DmDsController {
         }
 
         ResWebData<Long> result = this.dsService.addDs(uid, fo);
-        this.auditService.logAndAddOperationAudit(AuthDal.ROOT_USER_UID, uid, request.getRequestURI(), request.getRemoteAddr(), result
+        this.auditService.logAndAddOperationAudit(AuthDal.ROOT_USER_UID, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), result
             .getData(), "", SecurityLevel.HIGH, AuditType.ADD_DATA_SOURCE, ResourceType.DATASOURCE);
         return result;
     }
@@ -260,8 +261,8 @@ public class DmDsController {
         String instanceId = dsDO == null ? String.valueOf(dataSourceId) : dsDO.getInstanceId();
 
         ResWebData<Long> result = this.dsService.delDataSource(puid, dataSourceId);
-        this.auditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-            .getRemoteAddr(), dataSourceId, fo, HIGH, AuditType.DELETE_DATA_SOURCE, ResourceType.DATASOURCE, instanceId);
+        this.auditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+            .getClientIp(request), dataSourceId, fo, HIGH, AuditType.DELETE_DATA_SOURCE, ResourceType.DATASOURCE, instanceId);
         return result;
     }
 
@@ -282,8 +283,8 @@ public class DmDsController {
         }
 
         ResWebData<Long> result = this.dsService.updateDs(uid, fo);
-        this.auditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-            .getRemoteAddr(), dsId, fo, SecurityLevel.HIGH, AuditType.UPDATE_DATA_SOURCE_CONFIG, ResourceType.DATASOURCE);
+        this.auditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+            .getClientIp(request), dsId, fo, SecurityLevel.HIGH, AuditType.UPDATE_DATA_SOURCE_CONFIG, ResourceType.DATASOURCE);
         return result;
     }
 
@@ -298,8 +299,8 @@ public class DmDsController {
         this.authServiceForBiz.checkResAuth(puid, uid, dataSourceId, RdpAuthUtils.genEmptyResPath(), RDP_DAUTH_DS_MANAGER, AuthKind.DataSource);
 
         UpdateDsDescLO updateLO = this.dsService.updateDataSourceDesc(puid, dataSourceId, fo.getInstanceDesc());
-        this.auditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-            .getRemoteAddr(), dataSourceId, updateLO, HIGH, AuditType.UPDATE_DATA_SOURCE_DESC, ResourceType.DATASOURCE);
+        this.auditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+            .getClientIp(request), dataSourceId, updateLO, HIGH, AuditType.UPDATE_DATA_SOURCE_DESC, ResourceType.DATASOURCE);
         return ResWebDataUtils.buildSuccess();
     }
 

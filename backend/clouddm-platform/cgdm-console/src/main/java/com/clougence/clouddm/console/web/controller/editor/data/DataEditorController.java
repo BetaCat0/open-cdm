@@ -40,6 +40,7 @@ import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.editor.DsDataEditorService;
 import com.clougence.clouddm.console.web.service.editor.model.DataEditorChangeDTO;
 import com.clougence.clouddm.console.web.service.editor.model.DataEditorExecuteResultDTO;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.DsResPath;
 import com.clougence.clouddm.console.web.util.RdpAuthUtils;
 import com.clougence.clouddm.platform.dal.access.ObjectCacheDao;
@@ -76,7 +77,7 @@ public class DataEditorController {
         DsResPath dsResource = RdpAuthUtils.genResPathByList(levels.dbLevels(), fo.getTargetName());
         this.dmAuthServiceForBiz.checkResPath(puid, uid, levels.dsDO().getId(), AuthKind.DataSource, dsResource, SecDataAuthLabel.DM_DAUTH_QUERY);
 
-        DataEditorResultVO vo = this.dataEditorService.fetchData(puid, uid, request.getRemoteAddr(), levels, fo);
+        DataEditorResultVO vo = this.dataEditorService.fetchData(puid, uid, ClientIpUtils.getClientIp(request), levels, fo);
         return ResWebDataUtils.buildSuccess(vo);
     }
 
@@ -91,7 +92,7 @@ public class DataEditorController {
         DsResPath dsResource = RdpAuthUtils.genResPathByList(levels.dbLevels(), fo.getTargetName());
         this.dmAuthServiceForBiz.checkResPath(puid, uid, levels.dsDO().getId(), AuthKind.DataSource, dsResource, SecDataAuthLabel.DM_DAUTH_QUERY);
 
-        long res = this.dataEditorService.fetchCount(puid, uid, levels, fo, request.getRemoteAddr());
+        long res = this.dataEditorService.fetchCount(puid, uid, levels, fo, ClientIpUtils.getClientIp(request));
         return ResWebDataUtils.buildSuccess(res);
     }
 
@@ -134,7 +135,7 @@ public class DataEditorController {
             return RdpAuthUtils.missDataPermission(dsID, dsResource.getResPath(), dataAuthLabel);
         }
 
-        DataEditorExecuteResultDTO result = this.dataEditorService.saveData(puid, uid, levels, fo, request.getRemoteAddr());
+        DataEditorExecuteResultDTO result = this.dataEditorService.saveData(puid, uid, levels, fo, ClientIpUtils.getClientIp(request));
 
         if (result.getSuccess()) {
             return ResWebDataUtils.buildSuccess(result);

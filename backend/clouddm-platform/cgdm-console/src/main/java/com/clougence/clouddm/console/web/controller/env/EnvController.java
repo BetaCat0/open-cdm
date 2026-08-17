@@ -41,6 +41,7 @@ import com.clougence.clouddm.console.web.model.vo.checkrules.SpecVO;
 import com.clougence.clouddm.console.web.model.vo.env.DsEnvVO;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
 import com.clougence.clouddm.console.web.service.security.CheckRulesService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.DmConvertUtils;
 import com.clougence.clouddm.platform.dal.model.ResourceType;
 import com.clougence.clouddm.platform.dal.model.monitor.AuditType;
@@ -105,7 +106,7 @@ public class EnvController {
 
         int affectRows = rdpDsEnvService.addEnvDs(puid, uid, dsEnvDO);
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), dsEnvDO
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), dsEnvDO
             .getId(), addDsEnvFO, SecurityLevel.HIGH, AuditType.ADD_DS_ENV, ResourceType.DS_ENV);
 
         return ResWebDataUtils.buildSuccess(affectRows);
@@ -119,7 +120,7 @@ public class EnvController {
 
         UpdateDsEnvLO updateDsEnvLO = rdpDsEnvService.updateDsEnv(puid, uid, updateDsEnvFO);
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), updateDsEnvFO
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), updateDsEnvFO
             .getDsEnvId(), updateDsEnvLO, SecurityLevel.HIGH, AuditType.UPDATE_DS_ENV, ResourceType.DS_ENV);
 
         return ResWebDataUtils.buildSuccess();
@@ -134,8 +135,8 @@ public class EnvController {
         DmSysEnvDO rdpDsEnvDO = rdpDsEnvService.queryByUserAndId(puid, uid, dsEnvId);
         int affectRows = this.rdpDsEnvService.deleteDsEnv(puid, uid, dsEnvId);
 
-        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request
-            .getRemoteAddr(), dsEnvId, deleteDsEnvFO, SecurityLevel.HIGH, AuditType.DELETE_DS_ENV, ResourceType.DS_ENV, rdpDsEnvDO.getEnvName());
+        this.rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils
+            .getClientIp(request), dsEnvId, deleteDsEnvFO, SecurityLevel.HIGH, AuditType.DELETE_DS_ENV, ResourceType.DS_ENV, rdpDsEnvDO.getEnvName());
 
         return ResWebDataUtils.buildSuccess("Success delete " + affectRows + " rows");
     }

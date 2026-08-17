@@ -10,6 +10,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.utils.CollectionUtils;
 import com.clougence.utils.HexadecimalUtils;
 import com.clougence.utils.StringUtils;
@@ -32,17 +33,7 @@ public class RagUtils {
     }
 
     public static String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (org.apache.commons.lang3.StringUtils.isNotBlank(ip) && !"unknown".equalsIgnoreCase(ip)) {
-            return ip.split(",")[0].trim();
-        }
-
-        ip = request.getHeader("X-Real-IP");
-        if (org.apache.commons.lang3.StringUtils.isNotBlank(ip) && !"unknown".equalsIgnoreCase(ip)) {
-            return ip;
-        }
-
-        return request.getRemoteAddr();
+        return ClientIpUtils.getClientIp(request);
     }
 
     public static <T extends Collection<?>> T ensureNotEmpty(T collection, String name) {

@@ -43,6 +43,7 @@ import com.clougence.clouddm.console.web.model.fo.user.*;
 import com.clougence.clouddm.console.web.model.lo.UpdateUserRoleLO;
 import com.clougence.clouddm.console.web.model.vo.ListUserVO;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.Sm2Utils;
 import com.clougence.clouddm.platform.dal.access.AuthDal;
 import com.clougence.clouddm.platform.dal.model.ResourceType;
@@ -150,7 +151,7 @@ public class RdpUserManagerController {
 
         AddSubAccountMO accountMO = this.rdpUserService.addSubAccountForInternal(puid, fo);
         if (accountMO.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), accountMO
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), accountMO
                 .getSubUid(), fo, SecurityLevel.HIGH, AuditType.ADD_SUB_ACCOUNT, ResourceType.ACCOUNT);
             return ResWebDataUtils.buildSuccess();
         } else {
@@ -171,7 +172,7 @@ public class RdpUserManagerController {
 
         UpdateUserInfoMO accountMO = this.rdpUserService.updateSubAccount(fo, puid);
         if (accountMO.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo.getTargetUid(), accountMO
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo.getTargetUid(), accountMO
                 .getConfigLO(), SecurityLevel.HIGH, AuditType.UPDATE_SUB_ACCOUNT, ResourceType.ACCOUNT);
             return ResWebDataUtils.buildSuccess();
         } else {
@@ -218,7 +219,7 @@ public class RdpUserManagerController {
         ResWebData<Boolean> resWebData = this.rdpUserService.deleteSubAccount(puid, fo);
 
         if (resWebData.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), userDO
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), userDO
                 .getUid(), fo, SecurityLevel.HIGH, AuditType.DELETE_SUB_ACCOUNT, ResourceType.ACCOUNT, rdpUserDO.getUsername());
         }
 
@@ -233,7 +234,7 @@ public class RdpUserManagerController {
 
         checkOperateUserAuth(uid, fo.getSubAccountUid());
         UpdateUserRoleLO lo = this.rdpUserService.updateUserRole(fo);
-        rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo
+        rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo
             .getSubAccountUid(), lo, SecurityLevel.HIGH, AuditType.UPDATE_SUB_ACCOUNT_ROLE, ResourceType.ACCOUNT);
 
         if (StringUtils.equals(uid, fo.getSubAccountUid())) {
@@ -266,10 +267,10 @@ public class RdpUserManagerController {
         ResWebData<Boolean> resWebData = this.rdpUserService.updateAccountAbility(puid, fo);
         if (resWebData.isSuccess()) {
             if (fo.getDisable()) {
-                rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo
+                rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo
                     .getUid(), fo, SecurityLevel.HIGH, AuditType.DISABLE_SUB_ACCOUNT, ResourceType.ACCOUNT);
             } else {
-                rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo
+                rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo
                     .getUid(), fo, SecurityLevel.HIGH, AuditType.ENABLE_SUB_ACCOUNT, ResourceType.ACCOUNT);
             }
         }

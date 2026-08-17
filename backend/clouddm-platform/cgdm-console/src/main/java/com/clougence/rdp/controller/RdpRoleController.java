@@ -42,6 +42,7 @@ import com.clougence.clouddm.console.web.model.vo.role.RoleAuthTreeVO;
 import com.clougence.clouddm.console.web.model.vo.role.RoleVO;
 import com.clougence.clouddm.console.web.service.auth.RdpRoleService;
 import com.clougence.clouddm.console.web.service.auth.RdpUserService;
+import com.clougence.clouddm.console.web.util.ClientIpUtils;
 import com.clougence.clouddm.console.web.util.RdpConvertUtils;
 import com.clougence.clouddm.platform.dal.model.ResourceType;
 import com.clougence.clouddm.platform.dal.model.auth.DmAuthRoleDO;
@@ -119,7 +120,7 @@ public class RdpRoleController {
         String uid = (String) request.getAttribute(RdpUserService.UID);
         AddRoleMO addRoleMO = this.rdpRoleService.createRole(puid, fo);
         if (addRoleMO.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), addRoleMO
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), addRoleMO
                 .getRoleUid(), fo, SecurityLevel.HIGH, AuditType.CREATE_ROLE, ResourceType.ROLE);
             return ResWebDataUtils.buildSuccess();
         }
@@ -134,7 +135,7 @@ public class RdpRoleController {
         DmAuthRoleDO rdpRoleDO = rdpRoleService.fetchRoleById(fo.getRoleId());
         ResWebData<Boolean> resWebData = this.rdpRoleService.deleteRole(puid, fo);
         if (resWebData.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo
                 .getRoleId(), fo, SecurityLevel.HIGH, AuditType.DELETE_ROLE, ResourceType.ROLE, rdpRoleDO.getRoleName());
         }
         return resWebData;
@@ -147,7 +148,7 @@ public class RdpRoleController {
         String uid = (String) request.getAttribute(RdpUserService.UID);
         ResWebData<Boolean> resWebData = this.rdpRoleService.updateRole(puid, fo);
         if (resWebData.isSuccess()) {
-            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), request.getRemoteAddr(), fo
+            rdpOpAuditService.logAndAddOperationAudit(puid, uid, request.getRequestURI(), ClientIpUtils.getClientIp(request), fo
                 .getRoleId(), fo, SecurityLevel.HIGH, AuditType.UPDATE_ROLE, ResourceType.ROLE);
         }
         return resWebData;

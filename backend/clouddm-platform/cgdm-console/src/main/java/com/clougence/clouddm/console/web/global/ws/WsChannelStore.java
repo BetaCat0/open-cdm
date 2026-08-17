@@ -28,7 +28,6 @@ import com.clougence.clouddm.console.web.global.jwtsession.WebSoInterceptor;
 import com.clougence.clouddm.console.web.model.fo.editor.language.WsLanguageFO;
 import com.clougence.clouddm.console.web.model.fo.editor.query.WsQueryFO;
 import com.clougence.clouddm.console.web.service.editor.DsConsoleEditorService;
-import com.clougence.utils.StringUtils;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -103,13 +102,13 @@ public class WsChannelStore {
     }
 
     private String getHost(WebSocketSession ws) {
-        // for aliyun  slb
-        String host = ws.getHandshakeHeaders().getFirst("X-Forwarded-For");
-        if (!StringUtils.isEmpty(host)) {
-            return host;
+        // 握手阶段已按转发头解析好真实客户端 IP
+        Object clientIp = ws.getAttributes().get(WebSoInterceptor.WS_CLIENT_IP);
+        if (clientIp == null) {
+            return ws.getRemoteAddress().getHostString();
         }
 
-        return ws.getRemoteAddress().getHostString();
+        return clientIp.toString();
     }
 
     public void broadcastWrite(WsType type, Object data) {
