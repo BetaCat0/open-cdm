@@ -20,8 +20,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
 
+import redis.clients.jedis.AbstractPipeline;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisCluster;
+import redis.clients.jedis.Pipeline;
 import redis.clients.jedis.commands.*;
 
 public class JedisCmd implements AutoCloseable {
@@ -133,6 +135,17 @@ public class JedisCmd implements AutoCloseable {
                 throw new IllegalStateException("Ping return invalid.");
             }
         }
+    }
+
+    /** 创建批量命令管道，多个命令一次网络往返发出；调用方负责 sync，且不能 close（管道复用底层连接） */
+    public AbstractPipeline pipelined() {
+        if (this.closeable instanceof Jedis) {
+            return new Pipeline((Jedis) this.closeable);
+        }
+        if (this.closeable instanceof JedisCluster) {
+            return ((JedisCluster) this.closeable).pipelined();
+        }
+        throw new UnsupportedOperationException("pipelined unsupported for connection type " + this.closeable.getClass().getName());
     }
 
     void initCommands(Object object, InvocationHandler invocation) {

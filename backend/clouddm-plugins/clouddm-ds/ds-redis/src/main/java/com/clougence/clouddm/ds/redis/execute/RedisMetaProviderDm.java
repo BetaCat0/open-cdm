@@ -104,8 +104,8 @@ public class RedisMetaProviderDm extends AbstractMetadataProvider implements Met
     }
 
     /**
-     * 按 SCAN 游标分页扫描 key。SCAN 单页可能返回 0 个 key 且游标不为 0（此时结果集为空取不到新游标），
-     * 因此空页时继续向后扫描，直到拿到 key 或遍历结束。
+     * 按 SCAN 游标分页扫描 key。SCAN 单页可能返回 0 个 key 且游标不为 0（驱动此时返回一行空 key 携带新游标），
+     * 空页时继续向后扫描，直到拿到 key 或遍历结束。
      */
     public KeyPage scanKeys(String schema, String cursor, int count) throws SQLException {
         try (Connection conn = this.connectSupplier.eGet()) {
@@ -123,7 +123,10 @@ public class RedisMetaProviderDm extends AbstractMetadataProvider implements Met
                     ps.setInt(2, count);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
-                            someKey.add(rs.getString("KEY"));
+                            String key = rs.getString("KEY");
+                            if (key != null) {
+                                someKey.add(key);
+                            }
                             nextCursor = rs.getString("CURSOR");
                         }
                     }

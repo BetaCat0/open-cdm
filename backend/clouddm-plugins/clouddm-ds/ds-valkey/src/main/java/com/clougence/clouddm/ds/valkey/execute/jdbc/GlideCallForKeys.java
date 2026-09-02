@@ -128,7 +128,8 @@ class GlideCallForKeys extends GlideUtils {
         receive.responseResult(request, receiveCur);
 
         while (!sync.isDone()) {
-            Object[] result = glideCmd.scan(cursor, pattern, fetchSize > 0 ? (long) fetchSize : null);
+            // 不指定 COUNT 时默认每次只扫 10 个 key，大字典下往返次数过多，按 maxRows 放大单批扫描量
+            Object[] result = glideCmd.scan(cursor, pattern, fetchSize > 0 ? (long) fetchSize : (maxRows > 0 ? maxRows : null));
             cursor = (String) result[0];
             List<String> list = toStringList(result[1]);
             boolean breakWhile = "0".equals(cursor);
@@ -348,8 +349,24 @@ class GlideCallForKeys extends GlideUtils {
         Object[] result = glideCmd.scan(cursor, pattern, scanCount);
 
         if (!sync.isDone()) {
+            // 空页且游标非 0 时也返回一行携带新游标，避免调用方拿不到游标进度而用旧游标重复扫描
             List<String> keys = result == null ? Collections.emptyList() : toStringList(result[1]);
-            AdapterResultCursor receiveCur = listFixedColAndResult(request, COL_CURSOR_STRING, result == null ? "0" : result[0], COL_KEY_STRING, keys);
+            String nextCursor = result == null ? "0" : String.valueOf(result[0]);
+            AdapterResultCursor receiveCur = new AdapterResultCursor(request, Arrays.asList(COL_CURSOR_STRING, COL_KEY_STRING));
+            if (keys.isEmpty() && !"0".equals(nextCursor)) {
+                receiveCur.pushData(CollectionUtils.asMap(COL_CURSOR_STRING.name, nextCursor, COL_KEY_STRING.name, null));
+            } else {
+                long maxRows = request.getMaxRows();
+                int affectRows = 0;
+                for (String key : keys) {
+                    receiveCur.pushData(CollectionUtils.asMap(COL_CURSOR_STRING.name, nextCursor, COL_KEY_STRING.name, key));
+                    affectRows++;
+                    if (maxRows > 0 && affectRows >= maxRows) {
+                        break;
+                    }
+                }
+            }
+            receiveCur.pushFinish();
             receive.responseResult(request, receiveCur);
             return completed(sync);
         } else {
@@ -400,11 +417,11 @@ class GlideCallForKeys extends GlideUtils {
         }
 
         AdapterResultCursor receiveCur = new AdapterResultCursor(request, Arrays.asList(COL_KEY_STRING, COL_TYPE_STRING));
-        for (String key : keys) {
-            String type = glideCmd.type(key);
+        String[] types = glideCmd.type(keys);
+        for (int i = 0; i < keys.length; i++) {
             receiveCur.pushData(CollectionUtils.asMap(//
-                    COL_KEY_STRING.name, key,         //
-                    COL_TYPE_STRING.name, type        //
+                    COL_KEY_STRING.name, keys[i],         //
+                    COL_TYPE_STRING.name, types[i]        //
             ));
         }
         receiveCur.pushFinish();

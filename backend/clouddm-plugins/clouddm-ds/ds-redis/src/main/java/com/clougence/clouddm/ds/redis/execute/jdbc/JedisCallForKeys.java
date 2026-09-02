@@ -16,6 +16,7 @@
 package com.clougence.clouddm.ds.redis.execute.jdbc;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +32,8 @@ import com.clougence.utils.CollectionUtils;
 import com.clougence.utils.future.CgFuture;
 
 import lombok.extern.slf4j.Slf4j;
+import redis.clients.jedis.AbstractPipeline;
+import redis.clients.jedis.Response;
 import redis.clients.jedis.args.ExpiryOption;
 import redis.clients.jedis.params.RestoreParams;
 import redis.clients.jedis.params.ScanParams;
@@ -129,6 +132,9 @@ class JedisCallForKeys extends JedisUtils {
         scanParams.match(pattern);
         if (fetchSize > 0) {
             scanParams.count(fetchSize);
+        } else if (maxRows > 0) {
+            // 不指定 COUNT 时 Redis 默认每次只扫 10 个 key，大字典下往返次数过多，按 maxRows 放大单批扫描量
+            scanParams.count(Math.toIntExact(maxRows));
         }
         String cursor = "0";
 
@@ -397,7 +403,23 @@ class JedisCallForKeys extends JedisUtils {
         }
 
         if (!sync.isDone()) {
-            AdapterResultCursor receiveCur = listFixedColAndResult(request, COL_CURSOR_STRING, result.getCursor(), COL_KEY_STRING, result.getResult());
+            // 空页且游标非 0 时也返回一行携带新游标，避免调用方拿不到游标进度而用旧游标重复扫描
+            AdapterResultCursor receiveCur = new AdapterResultCursor(request, Arrays.asList(COL_CURSOR_STRING, COL_KEY_STRING));
+            List<String> keys = result.getResult();
+            if (keys.isEmpty() && !"0".equals(result.getCursor())) {
+                receiveCur.pushData(CollectionUtils.asMap(COL_CURSOR_STRING.name, result.getCursor(), COL_KEY_STRING.name, null));
+            } else {
+                long maxRows = request.getMaxRows();
+                int affectRows = 0;
+                for (String key : keys) {
+                    receiveCur.pushData(CollectionUtils.asMap(COL_CURSOR_STRING.name, result.getCursor(), COL_KEY_STRING.name, key));
+                    affectRows++;
+                    if (maxRows > 0 && affectRows >= maxRows) {
+                        break;
+                    }
+                }
+            }
+            receiveCur.pushFinish();
             receive.responseResult(request, receiveCur);
             return completed(sync);
         } else {
@@ -560,11 +582,17 @@ class JedisCallForKeys extends JedisUtils {
         }
 
         AdapterResultCursor receiveCur = new AdapterResultCursor(request, Arrays.asList(COL_KEY_STRING, COL_TYPE_STRING));
+        // TYPE 没有多 key 变体，逐 key 发送在大 key 集合下耗时线性放大，改为管道批量发送
+        AbstractPipeline pipeline = jedis.pipelined();
+        List<Response<String>> typeResponses = new ArrayList<>(keys.length);
         for (String key : keys) {
-            String type = jedis.getKeyCommands().type(key);
+            typeResponses.add(pipeline.type(key));
+        }
+        pipeline.sync();
+        for (int i = 0; i < keys.length; i++) {
             receiveCur.pushData(CollectionUtils.asMap(//
-                    COL_KEY_STRING.name, key,         //
-                    COL_TYPE_STRING.name, type        //
+                    COL_KEY_STRING.name, keys[i],         //
+                    COL_TYPE_STRING.name, typeResponses.get(i).get() //
             ));
         }
         receiveCur.pushFinish();

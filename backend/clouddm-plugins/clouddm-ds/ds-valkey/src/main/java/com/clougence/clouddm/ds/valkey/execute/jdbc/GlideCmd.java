@@ -22,6 +22,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import glide.api.GlideClient;
+import glide.api.models.Batch;
 import glide.api.models.GlideString;
 import glide.api.models.commands.ExpireOptions;
 import glide.api.models.commands.GetExOptions;
@@ -138,6 +139,23 @@ public class GlideCmd {
     // ==================================================================== keys
     public String type(String key) throws SQLException {
         return await(this.client.type(key));
+    }
+
+    /** TYPE 没有多 key 变体，逐 key 发送在大 key 集合下耗时线性放大，改为 batch 一次网络往返 */
+    public String[] type(String[] keys) throws SQLException {
+        if (keys.length == 0) {
+            return new String[0];
+        }
+        Batch batch = new Batch(false);
+        for (String key : keys) {
+            batch.type(key);
+        }
+        Object[] results = await(this.client.exec(batch, false));
+        String[] types = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            types[i] = (String) results[i];
+        }
+        return types;
     }
 
     public String[] keys(String pattern) throws SQLException {
